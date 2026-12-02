@@ -300,7 +300,7 @@
                         mostrarPanel(resultado.data || resultado);
                         return true;
                     } else {
-                        throw new Error(resultado.error || 'Sesión inválida');
+                        throw new Error(resultado.mensaje || resultado.error || 'Sesión inválida');
                     }
                 } else {
                     // Respuesta HTML (posiblemente redirección)
@@ -385,10 +385,30 @@
         // ============================================
         // FUNCIÓN: CERRAR SESIÓN
         // ============================================
-        function cerrarSesion() {
+        async function cerrarSesion() {
             console.log('🚪 Cerrando sesión...');
 
             if (confirm('¿Está seguro que desea cerrar sesión?')) {
+                const token = sessionStorage.getItem('qrlife_session_token');
+                if (token) {
+                    // URL-encoded para evitar preflight CORS contra Apps Script
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 10000);
+                    try {
+                        const response = await fetch(CONFIG.WEB_APP_URL, {
+                            method: 'POST',
+                            body: new URLSearchParams({ action: 'logout', token: token }),
+                            signal: controller.signal
+                        });
+                        const resultado = await response.json();
+                        console.log(resultado.success ? '✅ Sesión invalidada en el servidor' : '⚠️ El servidor no pudo invalidar la sesión', resultado);
+                    } catch (error) {
+                        console.error('⚠️ No se pudo invalidar la sesión en el servidor:', error);
+                    } finally {
+                        clearTimeout(timeoutId);
+                    }
+                }
+
                 // Limpiar sessionStorage
                 sessionStorage.removeItem('qrlife_session_token');
                 sessionStorage.removeItem('qrlife_usuario');
