@@ -410,7 +410,7 @@
             <h2 class="form-title">Acceso al Formulario</h2>
             <div class="token-container">
                 <div class="token-input-group">
-                    <label for="tokenInput">Código de acceso de su empresa:</label>
+                    <label for="tokenInput">Código de Empresa o Institución:</label>
                     <input type="text" id="tokenInput" placeholder="Ejemplo: YPF-8X3K" autocomplete="off">
                 </div>
                 <button type="button" class="token-btn" id="tokenBtn">VERIFICAR ACCESO</button>
@@ -421,25 +421,68 @@
 
         <div id="formScreen">
             <div class="empresa-info" id="empresaInfo">
-                <p>Empresa: <span id="empresaNombre"></span></p>
+                <p><span id="empresaEtiqueta">Empresa</span>: <span id="empresaNombre"></span></p>
             </div>
-            
-            <h2 class="form-title">Información del Paciente</h2>
-            
+
+            <h2 class="form-title" id="tituloFormulario">Información del Paciente</h2>
+
             <form id="medicalForm">
                 <div class="form-group">
-                    <label for="nombreApellido" class="required">Nombre y Apellido</label>
+                    <label for="nombreApellido" class="required" id="etiquetaNombre">Nombre y Apellido</label>
                     <input type="text" id="nombreApellido" name="nombreApellido" required placeholder="Ingrese su nombre y apellido completo" maxlength="20">
                     <span class="help-text">Máximo 20 caracteres</span>
                 </div>
 
                 <div class="form-group">
-                    <label for="dni" class="required">DNI</label>
+                    <label for="dni" class="required" id="etiquetaDni">DNI</label>
                     <input type="text" id="dni" name="dni" required placeholder="12345678" maxlength="8" pattern="[0-9]{8}">
                     <span class="help-text">Si tu DNI tiene 7 dígitos, anteponé un 0. Ejemplo: 1234567 → 01234567</span>
                 </div>
 
                 <input type="hidden" id="empresa" name="empresa">
+
+                <!-- COLEGIOS: se muestra solo si el código corresponde a una institución de tipo COLEGIO -->
+                <div id="seccionColegio" style="display: none;">
+                    <div class="form-group">
+                        <label for="grado" class="required">Grado / Año</label>
+                        <input type="text" id="grado" name="grado" maxlength="30" placeholder="Ejemplo: 3° grado">
+                    </div>
+                    <div class="form-group">
+                        <label for="division" class="required">División / Curso</label>
+                        <input type="text" id="division" name="division" maxlength="30" placeholder="Ejemplo: A">
+                    </div>
+                    <h2 class="form-title">Adulto Responsable</h2>
+                    <p class="help-text">Estos datos no se muestran al escanear el QR del alumno/a.</p>
+                    <div class="form-group">
+                        <label for="tutorNombre" class="required">Nombre y Apellido</label>
+                        <input type="text" id="tutorNombre" name="tutorNombre" maxlength="80" placeholder="Nombre completo del adulto responsable">
+                    </div>
+                    <div class="form-group">
+                        <label for="tutorDni" class="required">DNI</label>
+                        <input type="text" id="tutorDni" name="tutorDni" maxlength="8" inputmode="numeric" pattern="[0-9]{7,8}" placeholder="12345678">
+                    </div>
+                    <div class="form-group">
+                        <label for="tutorVinculo" class="required">Vínculo con el alumno/a</label>
+                        <select id="tutorVinculo" name="tutorVinculo">
+                            <option value="">Seleccione</option>
+                            <option value="Madre">Madre</option>
+                            <option value="Padre">Padre</option>
+                            <option value="Tutor/a legal">Tutor/a legal</option>
+                            <option value="Otro familiar a cargo">Otro familiar a cargo</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tutorTelefono" class="required">Teléfono</label>
+                        <input type="tel" id="tutorTelefono" name="tutorTelefono" pattern="[0-9]{10,15}" placeholder="2991234567">
+                        <span class="help-text">Solo números, sin espacios ni guiones.</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="tutorEmail" class="required">Correo electrónico</label>
+                        <input type="email" id="tutorEmail" name="tutorEmail" maxlength="120" placeholder="ejemplo@email.com">
+                        <span class="help-text">Recibirá la confirmación de la inscripción.</span>
+                    </div>
+                    <h2 class="form-title">Información médica del alumno/a</h2>
+                </div>
 
                 <div class="form-group">
                     <label for="fechaNacimiento" class="required">Fecha de Nacimiento</label>
@@ -510,6 +553,8 @@
                     <textarea id="discapacidad" name="discapacidad" required placeholder='Escriba "NINGUNA" si no tiene discapacidades, o indique (Ej: movilidad reducida, sordera)'></textarea>
                 </div>
 
+                <!-- En COLEGIO se ocultan: el contacto y el correo son los del adulto responsable -->
+                <div id="seccionContactoEmpresa">
                 <div class="form-group">
                     <label for="contactoNombre" class="required">Persona de contacto</label>
                     <input type="text" id="contactoNombre" name="contactoNombre" required placeholder="Nombre completo de la persona de contacto">
@@ -525,13 +570,28 @@
                     <label for="email" class="required">Correo Electrónico</label>
                     <input type="email" id="email" name="email" required placeholder="ejemplo@email.com">
                 </div>
+                </div>
 
                 <div class="form-group">
                     <label for="obraSocial" class="required">Obra Social</label>
                     <input type="text" id="obraSocial" name="obraSocial" required placeholder="Nombre de su obra social o prepaga">
                 </div>
 
-                <div class="checkbox-group">
+                <!-- COLEGIOS: Consentimiento Informado Parental (texto servido por el backend) -->
+                <div id="consentimientoColegioGrupo" style="display: none;">
+                    <div class="form-group">
+                        <label>Consentimiento Informado Parental (Versión <span id="versionParental">1.0-PARENTAL</span>)</label>
+                        <div id="textoParental" style="max-height: 260px; overflow-y: auto; white-space: pre-wrap; font-size: 0.85em; border: 1px solid #ddd; border-radius: 6px; padding: 12px; background: #fafafa;">Cargando el texto del consentimiento...</div>
+                    </div>
+                    <div class="checkbox-group">
+                        <label>
+                            <input type="checkbox" id="consentimientoParental" name="consentimientoParental">
+                            <span>Como madre, padre, tutor/a legal o adulto responsable, declaro estar facultado/a para representar al alumno/a y acepto el Consentimiento Informado Parental (Versión 1.0-PARENTAL) en su representación. <span style="color: #ff4444; font-weight: bold;">*</span></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="checkbox-group" id="consentimientoEmpresaGrupo">
                     <label>
                         <input type="checkbox" id="consentimiento" name="consentimiento" required>
                         <span>Acepto el Consentimiento Informado (Versión 1.4.2). Declaro que otorgo este consentimiento de manera libre y voluntaria, y comprendo que al escanear mi credencial QR cualquier persona con acceso físico al código o al enlace podrá ver, sin contraseña, mi Nombre, DNI, Empresa y los datos médicos que declaro. Antes de aceptar, debe leer el documento completo aquí: <a href="https://docs.google.com/document/d/1Y7CmeJEyX-PRJ4E-Q8AZqk_ykB8vnERfJYfc7zZxyLo/edit?tab=t.0" target="_blank">Ver Consentimiento Informado</a> <span style="color: #ff4444; font-weight: bold;">*</span></span>
@@ -553,6 +613,22 @@
 
         let empresaValidada = '';
         let tokenValidado = '';
+        let tipoOrganizacion = 'EMPRESA';   // 'COLEGIO' cuando el código es de una institución educativa
+        const VERSION_CONSENTIMIENTO_PARENTAL = '1.0-PARENTAL';
+
+        // IP pública para el límite de intentos del servidor (si no se obtiene en 3 s se valida igual)
+        async function obtenerIpCliente() {
+            try {
+                const control = new AbortController();
+                const corte = setTimeout(() => control.abort(), 3000);
+                const respuesta = await fetch('https://api.ipify.org?format=json', { signal: control.signal });
+                clearTimeout(corte);
+                const datos = await respuesta.json();
+                return datos.ip || '';
+            } catch (e) {
+                return '';
+            }
+        }
 
         const tokenScreen = document.getElementById('tokenScreen');
         const formScreen = document.getElementById('formScreen');
@@ -607,6 +683,10 @@
 
             try {
                 let apiUrl = `${SCRIPT_URL}?action=${action}&token=${encodeURIComponent(token)}`;
+                if (!esTokenSesion) {
+                    const ipCliente = await obtenerIpCliente();
+                    if (ipCliente) apiUrl += `&ip=${encodeURIComponent(ipCliente)}`;
+                }
                 
                 const response = await fetch(apiUrl);
                 const resultado = await response.json();
@@ -626,10 +706,12 @@
                         }
                         empresaValidada = resultado.empresa;
                         tokenValidado = token;
+                        tipoOrganizacion = resultado.tipo === 'COLEGIO' ? 'COLEGIO' : 'EMPRESA';
                     }
 
                     sessionStorage.setItem('qrlife_token', token);
                     sessionStorage.setItem('qrlife_empresa', empresaValidada);
+                    sessionStorage.setItem('qrlife_tipo', tipoOrganizacion);
                     mostrarFormulario();
                     
                 } else {
@@ -659,6 +741,7 @@
             if (tokenGuardado && empresaGuardada) {
                 empresaValidada = empresaGuardada;
                 tokenValidado = tokenGuardado;
+                tipoOrganizacion = sessionStorage.getItem('qrlife_tipo') === 'COLEGIO' ? 'COLEGIO' : 'EMPRESA';
                 precargarDatosUsuario(tokenGuardado);
                 mostrarFormulario();
             } else {
@@ -680,7 +763,50 @@
             formScreen.style.display = 'block';
             empresaNombre.textContent = empresaValidada;
             empresaInput.value = empresaValidada;
+            if (tipoOrganizacion === 'COLEGIO') aplicarModoColegio();
         }
+
+        // COLEGIOS: etiquetas de alumno, Grado/División, Adulto Responsable y Consentimiento Parental.
+        // En EMPRESA no se ejecuta: el formulario queda exactamente como antes.
+        function aplicarModoColegio() {
+            document.getElementById('empresaEtiqueta').textContent = 'Colegio';
+            document.getElementById('tituloFormulario').textContent = 'Información del Alumno/a';
+            document.getElementById('etiquetaNombre').textContent = 'Nombre y Apellido del alumno/a';
+            document.getElementById('etiquetaDni').textContent = 'DNI del alumno/a (no se muestra al escanear el QR)';
+            document.getElementById('seccionColegio').style.display = 'block';
+            ['grado', 'division', 'tutorNombre', 'tutorDni', 'tutorVinculo', 'tutorTelefono', 'tutorEmail'].forEach(function (id) {
+                document.getElementById(id).required = true;
+            });
+            document.getElementById('seccionContactoEmpresa').style.display = 'none';
+            ['contactoNombre', 'contactoTelefono', 'email'].forEach(function (id) {
+                document.getElementById(id).required = false;
+            });
+            document.getElementById('consentimientoEmpresaGrupo').style.display = 'none';
+            document.getElementById('consentimiento').required = false;
+            document.getElementById('consentimientoColegioGrupo').style.display = 'block';
+            document.getElementById('consentimientoParental').required = true;
+            // Rangos para niñas, niños y adolescentes
+            document.getElementById('peso').min = '2';
+            document.getElementById('altura').min = '40';
+            cargarTextoParental();
+        }
+
+        async function cargarTextoParental() {
+            const caja = document.getElementById('textoParental');
+            try {
+                const respuesta = await fetch(`${SCRIPT_URL}?action=textoConsentimiento&version=${encodeURIComponent(VERSION_CONSENTIMIENTO_PARENTAL)}`);
+                const datos = await respuesta.json();
+                caja.textContent = datos.success ? datos.texto : 'No se pudo cargar el texto del consentimiento. Recargue la página.';
+            } catch (e) {
+                caja.textContent = 'No se pudo cargar el texto del consentimiento. Recargue la página.';
+            }
+        }
+
+        ['tutorDni', 'tutorTelefono'].forEach(function (id) {
+            document.getElementById(id).addEventListener('input', function () {
+                this.value = this.value.replace(/[^0-9]/g, '').slice(0, id === 'tutorDni' ? 8 : 15);
+            });
+        });
 
         document.getElementById('dni').addEventListener('input', function(e) {
             this.value = this.value.replace(/[^0-9]/g, '');
@@ -754,7 +880,13 @@
                 }
             }
 
-            if (!document.getElementById('consentimiento').checked) {
+            const esColegioEnvio = tipoOrganizacion === 'COLEGIO';
+            if (esColegioEnvio) {
+                if (!document.getElementById('consentimientoParental').checked) {
+                    alert('⚠️ Debe aceptar el Consentimiento Informado Parental para continuar.');
+                    return;
+                }
+            } else if (!document.getElementById('consentimiento').checked) {
                 alert('⚠️ Debe aceptar el Consentimiento Informado para continuar.');
                 return;
             }
@@ -802,6 +934,17 @@
                 ipUsuario: ipCapturada
             };
 
+            if (esColegioEnvio) {
+                // El correo y el contacto familiar son los del adulto responsable (el servidor los completa)
+                ['grado', 'division', 'tutorNombre', 'tutorDni', 'tutorVinculo', 'tutorTelefono', 'tutorEmail'].forEach(function (id) {
+                    formData[id] = document.getElementById(id).value.trim();
+                });
+                formData.email = formData.tutorEmail;
+                formData.contactoNombre = '';
+                formData.contactoTelefono = '';
+                formData.consentimientoParentalAceptado = true;
+            }
+
             console.log('🔍 DATOS FINALES:', {
                 navegador: formData.navegador,
                 ipUsuario: formData.ipUsuario
@@ -833,6 +976,7 @@
                     
                     sessionStorage.removeItem('qrlife_token');
                     sessionStorage.removeItem('qrlife_empresa');
+                    sessionStorage.removeItem('qrlife_tipo');
                     // window.location.href = 'https://qrlife.com.ar/panel.html';
                     console.log('✅ STAGING: Submit exitoso. NO se redirige a panel.');
                 } else {
