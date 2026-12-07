@@ -168,9 +168,36 @@
         .notification-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
         .preview-box { background: #f3f4f6; color: #333; border-radius: 8px; padding: 20px; height: 100%; min-height: 300px; border: 1px solid #ddd; overflow-y: auto; }
         .preview-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; display: block; }
+
+        /* Vertical del panel: Empresas / Colegios */
+        .vertical-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(10,10,10,0.97); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .vertical-overlay[hidden] { display: none; }
+        .vertical-box { width: 100%; max-width: 640px; text-align: center; }
+        .vertical-box h2 { font-size: 26px; margin-bottom: 8px; }
+        .vertical-box p { color: var(--text-secondary); margin-bottom: 30px; }
+        .vertical-botones { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .vertical-btn { padding: 36px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 22px; }
+        .vertical-btn .vertical-icono { font-size: 48px; }
+        .vertical-btn.colegios { background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%); }
+        .vertical-actual { display: inline-block; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; background: rgba(255,107,53,0.15); color: var(--primary); margin-right: 10px; }
+        body.vertical-colegio .vertical-actual { background: rgba(33,150,243,0.15); color: #2196F3; }
+        .btn-vertical { padding: 6px 14px; font-size: 13px; margin-right: 10px; }
+        body:not(.vertical-colegio) .solo-colegio { display: none; }
     </style>
 </head>
 <body>
+    <!-- Selección de vertical después del inicio de sesión (no se traduce) -->
+    <div id="selectorVertical" class="vertical-overlay" data-sin-traducir hidden>
+        <div class="vertical-box">
+            <h2>¿Qué querés monitorear?</h2>
+            <p>Podés cambiar de vista en cualquier momento con el botón superior, sin volver a iniciar sesión.</p>
+            <div class="vertical-botones">
+                <button type="button" class="btn vertical-btn" onclick="elegirVertical('EMPRESA')"><span class="vertical-icono">🏢</span><span>Empresas</span></button>
+                <button type="button" class="btn vertical-btn colegios" onclick="elegirVertical('COLEGIO')"><span class="vertical-icono">🏫</span><span>Colegios</span></button>
+            </div>
+        </div>
+    </div>
+
     <header class="header">
         <div class="header-content">
             <div class="header-title">
@@ -182,7 +209,9 @@
             </div>
             <div class="header-info">
                 <div class="last-update" id="lastUpdate">Actualizando...</div>
-                <div style="margin-top: 10px;">
+                <div style="margin-top: 10px;" data-sin-traducir>
+                    <span class="vertical-actual" id="verticalActualEtiqueta"></span>
+                    <button type="button" class="btn btn-vertical" id="btnCambiarVertical" onclick="alternarVertical()" hidden></button>
                     <span style="color: var(--text-secondary); margin-right: 10px;" id="usuarioActual"></span>
                     <a href="#" class="logout-link" onclick="cerrarSesion(); return false;">Cerrar Sesión</a>
                 </div>
@@ -315,8 +344,9 @@
                         <span id="nombreEmpleadoLegal"></span>
                     </h3>
                     <p style="color: var(--text-secondary); margin: 0;">
-                        DNI: <strong id="dniEmpleadoLegal"></strong> | 
+                        DNI: <strong id="dniEmpleadoLegal"></strong> |
                         Empresa: <strong id="empresaEmpleadoLegal"></strong>
+                        <span class="solo-colegio"> | Grado y División: <strong id="cursoEmpleadoLegal"></strong></span>
                     </p>
                 </div>
 
@@ -495,7 +525,8 @@
                     </h3>
                     <p style="color: var(--text-secondary); margin: 0;">
                         DNI: <strong id="dniEmpleadoAdmin"></strong> | 
-                        Empresa: <strong id="empresaEmpleadoAdmin"></strong> | 
+                        Empresa: <strong id="empresaEmpleadoAdmin"></strong> |
+                        <span class="solo-colegio">Grado y División: <strong id="cursoEmpleadoAdmin"></strong> | </span>
                         Estado: <strong id="estadoEmpleadoAdmin"></strong>
                     </p>
                 </div>
@@ -636,8 +667,139 @@
             if (sessionId) {
                 queryParams.set('sessionId', sessionId);
             }
+            // Vertical elegida (EMPRESA / COLEGIO): el servidor filtra y rechaza consultas de la otra vertical
+            if (verticalActual && !queryParams.has('vertical')) {
+                queryParams.set('vertical', verticalActual);
+            }
 
             return `${API_URL}?${queryParams.toString()}`;
+        }
+
+        // ============================================
+        // 🏫 VERTICAL DEL PANEL: EMPRESAS / COLEGIOS
+        // ============================================
+        let verticalActual = null;
+        let verticalesPermitidas = ['EMPRESA', 'COLEGIO'];
+        let intervaloDatos = null;
+
+        // Textos de la vista Colegios (primero frases, después palabras sueltas)
+        const REEMPLAZOS_COLEGIO = [
+            ['TODAS LAS EMPRESAS', 'TODOS LOS COLEGIOS'], ['Todas las empresas', 'Todos los colegios'], ['todas las empresas', 'todos los colegios'],
+            ['una empresa', 'un colegio'], ['Una empresa', 'Un colegio'], ['la empresa', 'el colegio'], ['La empresa', 'El colegio'],
+            ['las empresas', 'los colegios'], ['Las empresas', 'Los colegios'], ['esta empresa', 'este colegio'], ['su empresa', 'su colegio'],
+            ['todos los empleados', 'todos los alumnos'], ['TODOS los empleados', 'TODOS los alumnos'], ['los empleados', 'los alumnos'], ['Los empleados', 'Los alumnos'],
+            ['un empleado', 'un alumno'], ['Un empleado', 'Un alumno'], ['el empleado', 'el alumno'], ['este empleado', 'este alumno'],
+            ['Empresas', 'Colegios'], ['EMPRESAS', 'COLEGIOS'], ['empresas', 'colegios'],
+            ['Empresa', 'Colegio'], ['EMPRESA', 'COLEGIO'], ['empresa', 'colegio'],
+            ['Empleados', 'Alumnos'], ['EMPLEADOS', 'ALUMNOS'], ['empleados', 'alumnos'],
+            ['Empleado', 'Alumno'], ['EMPLEADO', 'ALUMNO'], ['empleado', 'alumno'],
+            ['Activas', 'Activos'], ['Inactivas', 'Inactivos'], ['ACTIVA', 'ACTIVO'], ['DESHABILITADA', 'DESHABILITADO'],
+            ['deshabilitada', 'deshabilitado'], ['habilitada', 'habilitado']
+        ].map(([de, a]) => [new RegExp('(?<![\\p{L}])' + de.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'gu'), a]);
+
+        // Lo que va entre «comillas» (por ejemplo, mensajes del servidor que nombran la vista) no se traduce
+        function L(texto) {
+            if (verticalActual !== 'COLEGIO' || typeof texto !== 'string') return texto;
+            return texto.split(/(«[^»]*»)/).map(parte => parte.startsWith('«')
+                ? parte
+                : REEMPLAZOS_COLEGIO.reduce((t, [re, a]) => t.replace(re, a), parte)).join('');
+        }
+
+        // Traducción del DOM: guarda el texto original de cada nodo para poder volver a Empresas
+        const textosOriginales = new WeakMap();
+        function traducirNodo(nodo) {
+            if (nodo.nodeType === Node.TEXT_NODE) {
+                const padre = nodo.parentElement;
+                if (!padre || padre.closest('script, style, [data-sin-traducir]')) return;
+                if (!textosOriginales.has(nodo)) textosOriginales.set(nodo, nodo.nodeValue);
+                const nuevo = L(textosOriginales.get(nodo));
+                if (nodo.nodeValue !== nuevo) nodo.nodeValue = nuevo;
+            } else if (nodo.nodeType === Node.ELEMENT_NODE) {
+                nodo.childNodes.forEach(traducirNodo);
+            }
+        }
+        // Lo que el panel agrega o reemplaza después también se traduce
+        new MutationObserver(cambios => {
+            cambios.forEach(c => {
+                if (c.type === 'characterData') {
+                    // Si el texto es el que puso la traducción, se ignora; si lo cambió el panel, es el nuevo original
+                    const original = textosOriginales.get(c.target);
+                    if (original !== undefined && c.target.nodeValue === L(original)) return;
+                    textosOriginales.delete(c.target);
+                    traducirNodo(c.target);
+                } else {
+                    c.addedNodes.forEach(traducirNodo);
+                }
+            });
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+
+        // Avisos y confirmaciones con los textos de la vertical
+        const alertOriginal = window.alert.bind(window);
+        const confirmOriginal = window.confirm.bind(window);
+        const promptOriginal = window.prompt.bind(window);
+        window.alert = (m) => alertOriginal(L(String(m)));
+        window.confirm = (m) => confirmOriginal(L(String(m)));
+        window.prompt = (m, d) => promptOriginal(L(String(m)), d);
+
+        function claveVertical() {
+            return 'qrlife_monitor_vertical_' + (localStorage.getItem('qrlife_monitor_sessionId') || '');
+        }
+
+        function mostrarSelectorVertical() {
+            document.getElementById('selectorVertical').hidden = false;
+        }
+
+        function elegirVertical(vertical) {
+            if (!verticalesPermitidas.includes(vertical)) return;
+            try { localStorage.setItem(claveVertical(), vertical); } catch (e) {}
+            document.getElementById('selectorVertical').hidden = true;
+            aplicarVertical(vertical);
+        }
+
+        function alternarVertical() {
+            elegirVertical(verticalActual === 'COLEGIO' ? 'EMPRESA' : 'COLEGIO');
+        }
+
+        function limpiarResultados() {
+            ['resultadoBusqueda', 'resultadoLegal', 'resultadoAdmin', 'listaEmpresas', 'tablaEliminaciones'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+            empleadoLegalActual = null;
+            empleadoAdminActual = null;
+            ['dniInput', 'dniLegal', 'dniAdmin'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        }
+
+        function aplicarVertical(vertical) {
+            verticalActual = vertical;
+            document.body.classList.toggle('vertical-colegio', vertical === 'COLEGIO');
+            document.getElementById('verticalActualEtiqueta').textContent = vertical === 'COLEGIO' ? '🏫 Colegios' : '🏢 Empresas';
+            const btn = document.getElementById('btnCambiarVertical');
+            btn.hidden = verticalesPermitidas.length < 2;
+            btn.textContent = vertical === 'COLEGIO' ? '🔁 Ver Empresas' : '🔁 Ver Colegios';
+            traducirNodo(document.body);
+            limpiarResultados();
+            cargarDatosReales();
+            cargarEmpresasExportacion();
+            if (!intervaloDatos) intervaloDatos = setInterval(cargarDatosReales, 300000);
+        }
+
+        function iniciarVertical() {
+            fetchConAuth(buildMonitorURL({api: 'monitor', action: 'obtener_verticales'}))
+                .then(r => r.json())
+                .then(data => {
+                    if (data && data.success && Array.isArray(data.verticales) && data.verticales.length) {
+                        verticalesPermitidas = data.verticales.filter(v => v === 'EMPRESA' || v === 'COLEGIO');
+                    }
+                })
+                .catch(() => {})
+                .finally(() => {
+                    if (verticalesPermitidas.length === 1) return aplicarVertical(verticalesPermitidas[0]);
+                    let guardada = null;
+                    try { guardada = localStorage.getItem(claveVertical()); } catch (e) {}
+                    if (verticalesPermitidas.includes(guardada)) aplicarVertical(guardada);
+                    else mostrarSelectorVertical();
+                });
         }
 
         (function verifyAuth() {
@@ -652,10 +814,10 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             cargarPreciosGuardados();
-            cargarDatosReales();
             cargarPlantillas();
             setInterval(updateTimestamp, 1000);
-            setInterval(cargarDatosReales, 300000);
+            // Los datos se cargan cuando se elige la vertical (Empresas / Colegios)
+            iniciarVertical();
         });
 
         function updateTimestamp() {
@@ -663,9 +825,12 @@
         }
 
         function cargarDatosReales() {
+            if (!verticalActual) return;
+            const verticalPedida = verticalActual;
             fetchConAuth(buildMonitorURL({api: 'monitor', action: 'obtener_estadisticas'}))
                 .then(r => r.json())
                 .then(data => {
+                    if (verticalPedida !== verticalActual) return; // respuesta de la vista anterior
                     lastDataReceived = data;
                     actualizarInterfaz(data);
                     actualizarSelectorEmpresas(data);
@@ -757,6 +922,11 @@
                                 <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">Condición Médica Especial</span><div class="result-value">${emp.condicionMedica || '-'}</div></div>
                                 <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">Cirugías / Implantes</span><div class="result-value">${emp.cirugias || '-'}</div></div>
                                 <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">Discapacidad</span><div class="result-value">${emp.discapacidad || '-'}</div></div>
+                                ${emp.tipoOrganizacion === 'COLEGIO' ? `
+                                <div class="result-item"><span class="result-label">Grado y División</span><div class="result-value">${[emp.grado, emp.division].filter(Boolean).join(' ') || '-'}</div></div>
+                                <div class="result-item"><span class="result-label">Adulto Responsable</span><div class="result-value">${emp.tutorNombre || '-'}</div></div>
+                                <div class="result-item"><span class="result-label">Vínculo</span><div class="result-value">${emp.tutorVinculo || '-'}</div></div>
+                                <div class="result-item"><span class="result-label">Teléfono del adulto responsable</span><div class="result-value">${emp.tutorTelefono || '-'}</div></div>` : ''}
                                 <div class="result-item"><span class="result-label">Persona de contacto</span><div class="result-value">${emp.contactoEmergencia || '-'}</div></div>
                                 <div class="result-item"><span class="result-label">Teléfono de contacto</span><div class="result-value">${emp.telefonoEmergencia || '-'}</div></div>
                                 <div class="result-item"><span class="result-label">Obra Social</span><div class="result-value">${emp.obraSocial || '-'}</div></div>
@@ -831,6 +1001,10 @@
     });
     if (sessionId) {
         bodyParams.set('sessionId', sessionId);
+    }
+    // Solo destinatarios de la vertical elegida (también para "TODAS")
+    if (verticalActual) {
+        bodyParams.set('vertical', verticalActual);
     }
 
     fetch(API_URL, {
@@ -1117,11 +1291,12 @@
                         document.getElementById('nombreEmpleadoLegal').textContent = data.empleado.nombreCompleto || 'Sin nombre';
                         document.getElementById('dniEmpleadoLegal').textContent = dni;
                         document.getElementById('empresaEmpleadoLegal').textContent = data.empleado.empresa || 'Sin empresa';
-                        
+                        document.getElementById('cursoEmpleadoLegal').textContent = [data.empleado.grado, data.empleado.division].filter(Boolean).join(' ') || '-';
+
                         document.getElementById('btnDatosCompletos').disabled = false;
                         document.getElementById('btnAccesosLegal').disabled = false;
                     } else {
-                        document.getElementById('nombreEmpleadoLegal').textContent = '❌ Empleado no encontrado';
+                        document.getElementById('nombreEmpleadoLegal').textContent = data.motivo === 'VERTICAL_INCORRECTA' ? '❌ ' + data.error : '❌ Empleado no encontrado';
                         document.getElementById('empresaEmpleadoLegal').textContent = '-';
                         empleadoLegalActual = null;
                     }
@@ -1375,7 +1550,8 @@
                         document.getElementById('nombreEmpleadoAdmin').textContent = data.empleado.nombreCompleto || 'Sin nombre';
                         document.getElementById('dniEmpleadoAdmin').textContent = dni;
                         document.getElementById('empresaEmpleadoAdmin').textContent = data.empleado.empresa || 'Sin empresa';
-                        
+                        document.getElementById('cursoEmpleadoAdmin').textContent = [data.empleado.grado, data.empleado.division].filter(Boolean).join(' ') || '-';
+
                         const accesoNormalizado = (data.empleado.acceso || 'Si').toUpperCase();
                         const estado = accesoNormalizado === 'SI' ? '✅ ACTIVO' : '🔒 BLOQUEADO';
                         const colorEstado = accesoNormalizado === 'Si' ? '#4CAF50' : '#DC3545';
@@ -1387,7 +1563,7 @@
                         document.getElementById('btnHabilitarEmpleado').disabled = (accesoNormalizado === 'SI');
                         
                     } else {
-                        document.getElementById('nombreEmpleadoAdmin').textContent = '❌ Empleado no encontrado';
+                        document.getElementById('nombreEmpleadoAdmin').textContent = data.motivo === 'VERTICAL_INCORRECTA' ? '❌ ' + data.error : '❌ Empleado no encontrado';
                         empleadoAdminActual = null;
                     }
                 })
@@ -1712,8 +1888,7 @@
                 });
         }
         
-        // Inicializar
-        cargarEmpresasExportacion();
+        // La lista de exportación se carga al elegir la vertical (aplicarVertical)
 		
 		// ============================================
 // VISUALIZAR REGISTRO DE ELIMINACIONES
