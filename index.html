@@ -580,13 +580,13 @@
                 <!-- COLEGIOS: Consentimiento Informado Parental (texto servido por el backend) -->
                 <div id="consentimientoColegioGrupo" style="display: none;">
                     <div class="form-group">
-                        <label>Consentimiento Informado Parental (Versión <span id="versionParental">1.0-PARENTAL</span>)</label>
+                        <label>Consentimiento Informado Parental (Versión <span id="versionParental">1.1-PARENTAL</span>)</label>
                         <div id="textoParental" style="max-height: 260px; overflow-y: auto; white-space: pre-wrap; font-size: 0.85em; border: 1px solid #ddd; border-radius: 6px; padding: 12px; background: #fafafa;">Cargando el texto del consentimiento...</div>
                     </div>
                     <div class="checkbox-group">
                         <label>
                             <input type="checkbox" id="consentimientoParental" name="consentimientoParental">
-                            <span>Como madre, padre, tutor/a legal o adulto responsable, declaro estar facultado/a para representar al alumno/a y acepto el Consentimiento Informado Parental (Versión 1.0-PARENTAL) en su representación. <span style="color: #ff4444; font-weight: bold;">*</span></span>
+                            <span><span id="casillaParental">Como madre, padre, tutor/a legal o adulto responsable, declaro estar facultado/a para representar al alumno/a y acepto el Consentimiento Informado Parental (Versión 1.1-PARENTAL) en su representación.</span> <span style="color: #ff4444; font-weight: bold;">*</span></span>
                         </label>
                     </div>
                 </div>
@@ -614,7 +614,7 @@
         let empresaValidada = '';
         let tokenValidado = '';
         let tipoOrganizacion = 'EMPRESA';   // 'COLEGIO' cuando el código es de una institución educativa
-        const VERSION_CONSENTIMIENTO_PARENTAL = '1.0-PARENTAL';
+        const VERSION_CONSENTIMIENTO_PARENTAL = '1.1-PARENTAL';
 
         // IP pública para el límite de intentos del servidor (si no se obtiene en 3 s se valida igual)
         async function obtenerIpCliente() {
@@ -797,6 +797,8 @@
                 const respuesta = await fetch(`${SCRIPT_URL}?action=textoConsentimiento&version=${encodeURIComponent(VERSION_CONSENTIMIENTO_PARENTAL)}`);
                 const datos = await respuesta.json();
                 caja.textContent = datos.success ? datos.texto : 'No se pudo cargar el texto del consentimiento. Recargue la página.';
+                // La casilla muestra el mismo texto literal que el servidor guarda con la aceptación
+                if (datos.success && datos.casilla) document.getElementById('casillaParental').textContent = datos.casilla;
             } catch (e) {
                 caja.textContent = 'No se pudo cargar el texto del consentimiento. Recargue la página.';
             }
