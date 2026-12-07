@@ -663,6 +663,16 @@
             }
         }
 
+        // Datos de la cuenta (alta desde el panel): el DNI queda fijo porque el servidor solo acepta el de la cuenta
+        function precargarDesdeCuenta(cuenta) {
+            const dni = document.getElementById('dni');
+            if (cuenta.dni) { dni.value = cuenta.dni; dni.readOnly = true; }
+            if (cuenta.email) {
+                const destino = tipoOrganizacion === 'COLEGIO' ? document.getElementById('tutorEmail') : document.getElementById('email');
+                if (destino && !destino.value) destino.value = cuenta.email;
+            }
+        }
+
         async function validarYMostrarFormulario(token, esTokenSesion = false) {
             tokenInput.value = token;
             
@@ -697,7 +707,9 @@
                 if (resultado.success || resultado.valido) { 
                     
                     if (esTokenSesion) {
-                        await precargarDatosUsuario(token); 
+                        // Alta desde el panel: la sesión identifica la cuenta y su organización (no se pide el código)
+                        empresaValidada = resultado.empresa || '';
+                        tipoOrganizacion = resultado.tipo === 'COLEGIO' ? 'COLEGIO' : 'EMPRESA';
                         tokenValidado = token;
                     } else {
                         if (resultado.valido === false) {
@@ -713,6 +725,7 @@
                     sessionStorage.setItem('qrlife_empresa', empresaValidada);
                     sessionStorage.setItem('qrlife_tipo', tipoOrganizacion);
                     mostrarFormulario();
+                    if (esTokenSesion) precargarDesdeCuenta(resultado);
                     
                 } else {
                     mostrarError(resultado.error || resultado.mensaje || 'Código de acceso o sesión inválida');
@@ -731,7 +744,8 @@
             const panelToken = urlParams.get('token');
             
             if (panelToken) {
-                validarYMostrarFormulario(panelToken, false);
+                // Token de sesión del panel (igual que en producción)
+                validarYMostrarFormulario(panelToken, true);
                 return;
             }
 
