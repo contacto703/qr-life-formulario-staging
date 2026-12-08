@@ -390,6 +390,18 @@
         body {
             padding-top: 50px !important;
         }
+        /* Ventana del Consentimiento Informado */
+        .modal-consentimiento { position: fixed; inset: 0; z-index: 10000; background: rgba(17, 24, 39, 0.6); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .modal-consentimiento[hidden], .modal-consentimiento-texto[hidden] { display: none; }
+        .modal-consentimiento-caja { background: #fff; border-radius: 12px; width: 100%; max-width: 720px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+        .modal-consentimiento-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid #e5e7eb; }
+        .modal-consentimiento-cabecera h2 { font-size: 1.05rem; margin: 0; color: #1f2937; }
+        .modal-consentimiento-x { background: none; border: none; font-size: 1.6rem; line-height: 1; cursor: pointer; color: #6b7280; padding: 0.25rem; width: auto; }
+        .modal-consentimiento-texto { padding: 1rem 1.25rem; overflow-y: auto; white-space: pre-wrap; font-size: 0.85rem; line-height: 1.55; overflow-wrap: anywhere; color: #1f2937; text-align: left; }
+        .modal-consentimiento-pie { display: flex; justify-content: flex-end; gap: 0.75rem; padding: 0.9rem 1.25rem; border-top: 1px solid #e5e7eb; flex-wrap: wrap; }
+        .modal-consentimiento-pie button { width: auto; margin: 0; padding: 0.7rem 1.4rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.95rem; }
+        .modal-consentimiento-cerrar { background: #fff; color: #1f2937; border: 1px solid #e5e7eb; }
+        .modal-consentimiento-aceptar { background: #004aad; color: #fff; border: none; }
     </style>
 </head>
 <body>
@@ -595,14 +607,10 @@
 
                 <!-- COLEGIOS: Consentimiento Informado Parental (texto servido por el backend) -->
                 <div id="consentimientoColegioGrupo" style="display: none;">
-                    <div class="form-group">
-                        <label>Consentimiento Informado Parental (Versión <span id="versionParental">1.1-PARENTAL</span>)</label>
-                        <div id="textoParental" style="max-height: 260px; overflow-y: auto; white-space: pre-wrap; font-size: 0.85em; border: 1px solid #ddd; border-radius: 6px; padding: 12px; background: #fafafa;">Cargando el texto del consentimiento...</div>
-                    </div>
                     <div class="checkbox-group">
                         <label>
                             <input type="checkbox" id="consentimientoParental" name="consentimientoParental">
-                            <span><span id="casillaParental">Como madre, padre, tutor/a legal o adulto responsable, declaro estar facultado/a para representar al alumno/a y acepto el Consentimiento Informado Parental (Versión 1.1-PARENTAL) en su representación.</span> <span style="color: #ff4444; font-weight: bold;">*</span></span>
+                            <span><span id="casillaParental">Como madre, padre, tutor/a legal o adulto responsable, declaro estar facultado/a para representar al alumno/a y acepto el Consentimiento Informado Parental (Versión 1.1-PARENTAL) en su representación.</span> <a href="#" id="verConsentimientoParental" role="button">Ver Consentimiento Informado</a> <span style="color: #ff4444; font-weight: bold;">*</span></span>
                         </label>
                     </div>
                 </div>
@@ -610,13 +618,29 @@
                 <div class="checkbox-group" id="consentimientoEmpresaGrupo">
                     <label>
                         <input type="checkbox" id="consentimiento" name="consentimiento" required>
-                        <span>Acepto el Consentimiento Informado (Versión 1.4.2). Declaro que otorgo este consentimiento de manera libre y voluntaria, y comprendo que al escanear mi credencial QR cualquier persona con acceso físico al código o al enlace podrá ver, sin contraseña, mi Nombre, DNI, Empresa y los datos médicos que declaro. Antes de aceptar, debe leer el documento completo aquí: <a href="https://docs.google.com/document/d/1Y7CmeJEyX-PRJ4E-Q8AZqk_ykB8vnERfJYfc7zZxyLo/edit?tab=t.0" target="_blank">Ver Consentimiento Informado</a> <span style="color: #ff4444; font-weight: bold;">*</span></span>
+                        <span>Acepto el Consentimiento Informado (Versión 1.4.2). Declaro que otorgo este consentimiento de manera libre y voluntaria, y comprendo que al escanear mi credencial QR cualquier persona con acceso físico al código o al enlace podrá ver, sin contraseña, mi Nombre, DNI, Empresa y los datos médicos que declaro. Antes de aceptar, debe leer el documento completo aquí: <a href="#" id="verConsentimientoEmpresa" role="button">Ver Consentimiento Informado</a> <span style="color: #ff4444; font-weight: bold;">*</span></span>
                     </label>
                 </div>
 
                 <button type="submit" class="submit-btn" id="submitBtn">Enviar Información Médica</button>
                 <div class="loading" id="loading">⏳ Enviando datos de forma segura...</div>
             </form>
+
+            <!-- Consentimiento Informado en una ventana: 1.1-PARENTAL (colegios) o vigente de Empresas (texto del servidor) -->
+            <div id="modalConsentimiento" class="modal-consentimiento" hidden>
+                <div class="modal-consentimiento-caja" role="dialog" aria-modal="true" aria-labelledby="tituloModalConsentimiento">
+                    <div class="modal-consentimiento-cabecera">
+                        <h2 id="tituloModalConsentimiento">Consentimiento Informado</h2>
+                        <button type="button" class="modal-consentimiento-x" id="cerrarModalConsentimientoX" aria-label="Cerrar">&times;</button>
+                    </div>
+                    <div class="modal-consentimiento-texto" id="textoParental" tabindex="0">Cargando el texto del consentimiento...</div>
+                    <div class="modal-consentimiento-texto" id="textoEmpresa" tabindex="0" hidden>Cargando el texto del consentimiento...</div>
+                    <div class="modal-consentimiento-pie">
+                        <button type="button" class="modal-consentimiento-cerrar" id="cerrarModalConsentimiento">Cerrar</button>
+                        <button type="button" class="modal-consentimiento-aceptar" id="aceptarModalConsentimiento">Aceptar</button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -831,6 +855,50 @@
             const sync = function () { const alguno = n.value.trim() !== '' || t.value.trim() !== ''; n.required = alguno; t.required = alguno; };
             n.addEventListener('input', sync); t.addEventListener('input', sync); sync();
         })();
+
+        // Ventana del Consentimiento Informado (Colegio: 1.1-PARENTAL / Empresa: vigente, ambos del servidor)
+        const VERSION_CONSENTIMIENTO_EMPRESA = '1.4.2';
+        let textoEmpresaCargado = false, tipoVentana = 'EMPRESA', focoPrevioVentana = null;
+        function abrirVentanaConsentimiento(tipo, e) {
+            if (e) { e.preventDefault(); e.stopPropagation(); }
+            tipoVentana = tipo;
+            const parental = tipo === 'COLEGIO';
+            document.getElementById('tituloModalConsentimiento').textContent = parental
+                ? 'Consentimiento Informado Parental (Versión ' + VERSION_CONSENTIMIENTO_PARENTAL + ')'
+                : 'Consentimiento Informado (Versión ' + VERSION_CONSENTIMIENTO_EMPRESA + ')';
+            const tParental = document.getElementById('textoParental'), tEmpresa = document.getElementById('textoEmpresa');
+            tParental.hidden = !parental; tEmpresa.hidden = parental;
+            if (!parental && !textoEmpresaCargado) {
+                fetch(`${SCRIPT_URL}?action=textoConsentimiento&version=${encodeURIComponent(VERSION_CONSENTIMIENTO_EMPRESA)}`)
+                    .then(r => r.json())
+                    .then(d => { if (!d.success) throw new Error('sin texto'); tEmpresa.textContent = d.texto; textoEmpresaCargado = true; })
+                    .catch(() => { tEmpresa.textContent = 'No se pudo cargar el texto del consentimiento. Cerrá esta ventana y volvé a intentarlo.'; });
+            }
+            focoPrevioVentana = document.activeElement;
+            document.getElementById('modalConsentimiento').hidden = false;
+            document.body.style.overflow = 'hidden';
+            (parental ? tParental : tEmpresa).scrollTop = 0;
+            document.getElementById('cerrarModalConsentimientoX').focus();
+        }
+        function cerrarVentanaConsentimiento() {
+            const modal = document.getElementById('modalConsentimiento');
+            if (modal.hidden) return;
+            modal.hidden = true; document.body.style.overflow = '';
+            if (focoPrevioVentana && focoPrevioVentana.focus) focoPrevioVentana.focus();
+        }
+        document.getElementById('verConsentimientoParental').addEventListener('click', (e) => abrirVentanaConsentimiento('COLEGIO', e));
+        document.getElementById('verConsentimientoEmpresa').addEventListener('click', (e) => abrirVentanaConsentimiento('EMPRESA', e));
+        document.getElementById('cerrarModalConsentimiento').addEventListener('click', cerrarVentanaConsentimiento);
+        document.getElementById('cerrarModalConsentimientoX').addEventListener('click', cerrarVentanaConsentimiento);
+        document.getElementById('aceptarModalConsentimiento').addEventListener('click', () => {
+            // "Aceptar" marca la casilla solo si el texto se pudo leer
+            const parental = tipoVentana === 'COLEGIO';
+            const leido = parental ? !/^(Cargando|No se pudo)/.test(document.getElementById('textoParental').textContent) : textoEmpresaCargado;
+            if (leido) document.getElementById(parental ? 'consentimientoParental' : 'consentimiento').checked = true;
+            cerrarVentanaConsentimiento();
+        });
+        document.getElementById('modalConsentimiento').addEventListener('click', (e) => { if (e.target.id === 'modalConsentimiento') cerrarVentanaConsentimiento(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarVentanaConsentimiento(); });
 
         async function cargarTextoParental() {
             const caja = document.getElementById('textoParental');
