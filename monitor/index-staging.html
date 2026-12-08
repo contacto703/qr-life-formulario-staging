@@ -453,7 +453,7 @@
             <div style="background: rgba(255, 107, 53, 0.1); border: 1px solid var(--primary); border-radius: 8px; padding: 15px; margin-bottom: 20px;">
                 <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
                     ℹ️ Planilla para entregar al colegio junto con las credenciales físicas: grado, división, alumno, código impreso en la tarjeta y una columna para la firma de entrega.
-                    Solo fichas activas. <strong>No incluye DNI, correos ni datos médicos.</strong> Se descarga como planilla (CSV para Excel), sin ZIP.
+                    Solo fichas activas. <strong>No incluye DNI, correos ni datos médicos.</strong> Se descarga como planilla de Excel (.xlsx), lista para imprimir.
                 </p>
             </div>
 
@@ -1941,26 +1941,118 @@
             return /^\d{4,}$/.test(c) ? '\u2022\u2022\u2022' + c : 'Pendiente de impresión';
         }
 
-        // Celda CSV entre comillas; un texto que empieza con = + - @ no se interpreta como fórmula en Excel
-        function celdaCsv(valor) {
-            let s = String(valor == null ? '' : valor);
-            if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-            return '"' + s.replace(/"/g, '""') + '"';
-        }
-
-        function construirPadronCsv(colegio, alumnos, fecha) {
+        // Filas del padrón (encabezado, columnas y alumnos ordenados por Grado → División → Alumno)
+        function filasPadron(colegio, alumnos, fecha) {
             const comparar = (a, b) => String(a || '').localeCompare(String(b || ''), 'es', { numeric: true, sensitivity: 'base' });
             const ordenados = alumnos.slice().sort((a, b) => comparar(a.grado, b.grado) || comparar(a.division, b.division) || comparar(a.alumno, b.alumno));
+            return {
+                titulo: 'PADRÓN DE ENTREGA DE CREDENCIALES - ' + colegio,
+                fecha: 'Fecha de emisión: ' + fecha,
+                cantidad: 'Credenciales a entregar: ' + ordenados.length,
+                columnas: ['Grado', 'División', 'Alumno (Nombre y Apellido)', 'Código de Credencial', 'Estado / Firma de Entrega'],
+                datos: ordenados.map(a => [a.grado || '', a.division || '', a.alumno || '', codigoPadron(a.codigoCredencial), ''].map(textoSeguro))
+            };
+        }
+
+        // Texto que empieza con = + - @ queda como texto literal (nunca fórmula)
+        function textoSeguro(valor) {
+            let s = String(valor == null ? '' : valor);
+            if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+            return s;
+        }
+
+        // ---- Excel (.xlsx) generado en el navegador, sin librerías externas ----
+        // Un .xlsx es un ZIP con XML (Office Open XML). Las celdas son texto en línea: Excel nunca las evalúa como fórmula.
+        const TABLA_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+        function crc32(bytes) { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = TABLA_CRC[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+        function zipSinCompresion(archivos) {
+            const enc = new TextEncoder(), partes = [], central = [];
+            const ahora = new Date();
+            const hora = (ahora.getHours() << 11) | (ahora.getMinutes() << 5) | (ahora.getSeconds() >> 1);
+            const dia = ((ahora.getFullYear() - 1980) << 9) | ((ahora.getMonth() + 1) << 5) | ahora.getDate();
+            let desplazamiento = 0;
+            archivos.forEach(({ nombre, contenido }) => {
+                const n = enc.encode(nombre), d = enc.encode(contenido), crc = crc32(d);
+                const local = new DataView(new ArrayBuffer(30));
+                [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, hora, 2], [12, dia, 2], [14, crc, 4], [18, d.length, 4], [22, d.length, 4], [26, n.length, 2], [28, 0, 2]]
+                    .forEach(([o, v, l]) => l === 4 ? local.setUint32(o, v, true) : local.setUint16(o, v, true));
+                partes.push(new Uint8Array(local.buffer), n, d);
+                const c = new DataView(new ArrayBuffer(46));
+                [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, hora, 2], [14, dia, 2], [16, crc, 4], [20, d.length, 4], [24, d.length, 4], [28, n.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, desplazamiento, 4]]
+                    .forEach(([o, v, l]) => l === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true));
+                central.push(new Uint8Array(c.buffer), n);
+                desplazamiento += 30 + n.length + d.length;
+            });
+            const tamCentral = central.reduce((s, p) => s + p.length, 0);
+            const fin = new DataView(new ArrayBuffer(22));
+            [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, archivos.length, 2], [10, archivos.length, 2], [12, tamCentral, 4], [16, desplazamiento, 4], [20, 0, 2]]
+                .forEach(([o, v, l]) => l === 4 ? fin.setUint32(o, v, true) : fin.setUint16(o, v, true));
+            const todo = partes.concat(central, [new Uint8Array(fin.buffer)]);
+            const salida = new Uint8Array(todo.reduce((s, p) => s + p.length, 0));
+            let pos = 0; todo.forEach(p => { salida.set(p, pos); pos += p.length; });
+            return salida;
+        }
+        function xmlTexto(s) {
+            return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function construirPadronXlsx(colegio, alumnos, fecha) {
+            const p = filasPadron(colegio, alumnos, fecha);
+            const letras = ['A', 'B', 'C', 'D', 'E'];
+            const celda = (col, fila, texto, estilo) => `<c r="${letras[col]}${fila}" s="${estilo}" t="inlineStr"><is><t xml:space="preserve">${xmlTexto(texto)}</t></is></c>`;
+            const filaXml = (n, celdas, alto) => `<row r="${n}"${alto ? ` ht="${alto}" customHeight="1"` : ''}>${celdas}</row>`;
             const filas = [
-                ['PADRÓN DE ENTREGA DE CREDENCIALES - ' + colegio],
-                ['Fecha de emisión: ' + fecha],
-                ['Credenciales a entregar: ' + ordenados.length],
-                [],
-                ['Grado', 'División', 'Alumno (Nombre y Apellido)', 'Código de Credencial', 'Estado / Firma de Entrega']
+                filaXml(1, celda(0, 1, p.titulo, 1), 24),
+                filaXml(2, celda(0, 2, p.fecha, 2)),
+                filaXml(3, celda(0, 3, p.cantidad, 2)),
+                filaXml(5, p.columnas.map((t, i) => celda(i, 5, t, 3)).join(''), 22)
             ];
-            ordenados.forEach(a => filas.push([a.grado || '', a.division || '', a.alumno || '', codigoPadron(a.codigoCredencial), '']));
-            // Punto y coma: separador de lista de Excel en español; BOM para que Excel lea los acentos y el •
-            return '\ufeff' + filas.map(f => f.map(celdaCsv).join(';')).join('\r\n') + '\r\n';
+            p.datos.forEach((d, i) => filas.push(filaXml(6 + i, d.map((t, c) => celda(c, 6 + i, t, c === 3 ? 5 : 4)).join(''), 26)));
+            const ultima = Math.max(5, 5 + p.datos.length);
+            const hoja = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:E${ultima}"/>
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>
+<cols><col min="1" max="1" width="14" customWidth="1"/><col min="2" max="2" width="10" customWidth="1"/><col min="3" max="3" width="40" customWidth="1"/><col min="4" max="4" width="22" customWidth="1"/><col min="5" max="5" width="34" customWidth="1"/></cols>
+<sheetData>${filas.join('')}</sheetData>
+<mergeCells count="3"><mergeCell ref="A1:E1"/><mergeCell ref="A2:E2"/><mergeCell ref="A3:E3"/></mergeCells>
+<printOptions horizontalCentered="1"/>
+<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
+<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
+            const estilos = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF555555"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE5E7EB"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF9CA3AF"/></left><right style="thin"><color rgb="FF9CA3AF"/></right><top style="thin"><color rgb="FF9CA3AF"/></top><bottom style="thin"><color rgb="FF9CA3AF"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="6">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+            const libro = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets><sheet name="Padrón" sheetId="1" r:id="rId1"/></sheets>
+<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'Padrón'!$5:$5</definedName></definedNames>
+</workbook>`;
+            return zipSinCompresion([
+                { nombre: '[Content_Types].xml', contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>` },
+                { nombre: '_rels/.rels', contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+                { nombre: 'xl/workbook.xml', contenido: libro },
+                { nombre: 'xl/_rels/workbook.xml.rels', contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+                { nombre: 'xl/styles.xml', contenido: estilos },
+                { nombre: 'xl/worksheets/sheet1.xml', contenido: hoja }
+            ]);
         }
 
         function descargarPadronEntrega(event) {
@@ -1981,10 +2073,10 @@
                     if (!alumnos.length) return mostrar('El colegio no tiene fichas activas para entregar.', true);
                     const hoy = new Date();
                     const fecha = hoy.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-                    const csv = construirPadronCsv(data.colegio || colegio, alumnos, fecha);
+                    const xlsx = construirPadronXlsx(data.colegio || colegio, alumnos, fecha);
                     const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
-                    const nombre = 'Padron_Entrega_' + String(data.colegio || colegio).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '_' + iso + '.csv';
-                    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                    const nombre = 'Padron_Entrega_' + String(data.colegio || colegio).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '_' + iso + '.xlsx';
+                    const url = URL.createObjectURL(new Blob([xlsx], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
                     const a = document.createElement('a');
                     a.href = url; a.download = nombre;
                     document.body.appendChild(a); a.click(); a.remove();
