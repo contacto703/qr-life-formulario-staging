@@ -446,6 +446,31 @@
             </form>
         </div>
 		
+		<!-- Padrón de Entrega de Credenciales (solo Colegios): sin DNI, correos ni datos médicos -->
+        <div class="section-card solo-colegio" id="bloquePadronEntrega">
+            <div class="section-title">🎫 Padrón de Entrega de Credenciales</div>
+
+            <div style="background: rgba(255, 107, 53, 0.1); border: 1px solid var(--primary); border-radius: 8px; padding: 15px; margin-bottom: 20px;">
+                <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                    ℹ️ Planilla para entregar al colegio junto con las credenciales físicas: grado, división, alumno, código impreso en la tarjeta y una columna para la firma de entrega.
+                    Solo fichas activas. <strong>No incluye DNI, correos ni datos médicos.</strong> Se descarga como planilla (CSV para Excel), sin ZIP.
+                </p>
+            </div>
+
+            <form onsubmit="descargarPadronEntrega(event)" style="max-width: 600px;">
+                <div style="margin-bottom: 20px;">
+                    <label class="form-label" for="colegioPadron">Seleccionar Colegio</label>
+                    <select id="colegioPadron" class="form-input" required>
+                        <option value="">Cargando colegios...</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn" id="btnPadronEntrega" style="width: 100%;">
+                    📥 Descargar Padrón para Entrega de Tarjetas
+                </button>
+                <div id="mensajePadron" style="display: none; margin-top: 15px; font-size: 13px;"></div>
+            </form>
+        </div>
+
 		<!-- Generador de Tokens -->
         <div class="section-card">
             <div class="section-title">🔑 Generador de Tokens</div>
@@ -1847,6 +1872,7 @@
                             btn.textContent = '📦 Generar Exportación Completa';
                             
                             setTimeout(() => {
+                        cargarColegiosPadron(data.empresas);
                                 progreso.style.display = 'none';
                             }, 3000);
                         }, 1000);
@@ -1856,6 +1882,85 @@
                         btn.disabled = false;
                         btn.textContent = '📦 Generar Exportación Completa';
                         progreso.style.display = 'none';
+
+        // ============================================
+        // PADRÓN DE ENTREGA DE CREDENCIALES (solo Colegios)
+        // ============================================
+        function cargarColegiosPadron(organizaciones) {
+            const select = document.getElementById('colegioPadron');
+            if (!select) return;
+            if (verticalActual !== 'COLEGIO') { select.innerHTML = '<option value="">—</option>'; return; }
+            // Con vista «Colegios» el servidor ya devuelve solo colegios; se descarta cualquier otro tipo por las dudas
+            const colegios = organizaciones.filter(o => !o.tipo || o.tipo === 'COLEGIO');
+            select.innerHTML = '<option value="">Selecciona un colegio</option>';
+            colegios.forEach(o => {
+                const option = document.createElement('option');
+                option.value = o.nombre;
+                option.textContent = o.nombre;
+                select.appendChild(option);
+            });
+            if (colegios.length === 1) select.value = colegios[0].nombre;
+        }
+
+        // Código como sale impreso en la tarjeta (•••9889); sin código generado → «Pendiente de impresión»
+        function codigoPadron(codigo) {
+            const c = String(codigo == null ? '' : codigo).trim();
+            return /^\d{4,}$/.test(c) ? '\u2022\u2022\u2022' + c : 'Pendiente de impresión';
+        }
+
+        // Celda CSV entre comillas; un texto que empieza con = + - @ no se interpreta como fórmula en Excel
+        function celdaCsv(valor) {
+            let s = String(valor == null ? '' : valor);
+            if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+            return '"' + s.replace(/"/g, '""') + '"';
+        }
+
+        function construirPadronCsv(colegio, alumnos, fecha) {
+            const comparar = (a, b) => String(a || '').localeCompare(String(b || ''), 'es', { numeric: true, sensitivity: 'base' });
+            const ordenados = alumnos.slice().sort((a, b) => comparar(a.grado, b.grado) || comparar(a.division, b.division) || comparar(a.alumno, b.alumno));
+            const filas = [
+                ['PADRÓN DE ENTREGA DE CREDENCIALES - ' + colegio],
+                ['Fecha de emisión: ' + fecha],
+                ['Credenciales a entregar: ' + ordenados.length],
+                [],
+                ['Grado', 'División', 'Alumno (Nombre y Apellido)', 'Código de Credencial', 'Estado / Firma de Entrega']
+            ];
+            ordenados.forEach(a => filas.push([a.grado || '', a.division || '', a.alumno || '', codigoPadron(a.codigoCredencial), '']));
+            // Punto y coma: separador de lista de Excel en español; BOM para que Excel lea los acentos y el •
+            return '\ufeff' + filas.map(f => f.map(celdaCsv).join(';')).join('\r\n') + '\r\n';
+        }
+
+        function descargarPadronEntrega(event) {
+            event.preventDefault();
+            const msg = document.getElementById('mensajePadron');
+            const mostrar = (texto, error) => { msg.style.display = 'block'; msg.style.color = error ? 'var(--danger, #dc3545)' : 'var(--text-secondary)'; msg.textContent = texto; };
+            if (verticalActual !== 'COLEGIO') return mostrar('El padrón de entrega está disponible solo en la vista Colegios.', true);
+            const colegio = document.getElementById('colegioPadron').value;
+            if (!colegio) return mostrar('Seleccioná un colegio.', true);
+            const btn = document.getElementById('btnPadronEntrega');
+            btn.disabled = true;
+            mostrar('⏳ Generando padrón...');
+            fetch(`${API_URL}?api=monitor&action=padron_entrega_colegio&empresa=${encodeURIComponent(colegio)}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data || !data.success) throw new Error((data && (data.error || data.mensaje)) || 'No se pudo generar el padrón');
+                    const alumnos = Array.isArray(data.alumnos) ? data.alumnos : [];
+                    if (!alumnos.length) return mostrar('El colegio no tiene fichas activas para entregar.', true);
+                    const hoy = new Date();
+                    const fecha = hoy.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                    const csv = construirPadronCsv(data.colegio || colegio, alumnos, fecha);
+                    const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+                    const nombre = 'Padron_Entrega_' + String(data.colegio || colegio).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '_' + iso + '.csv';
+                    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                    const a = document.createElement('a');
+                    a.href = url; a.download = nombre;
+                    document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    mostrar(`✅ Padrón descargado: ${alumnos.length} credencial(es) a entregar.`);
+                })
+                .catch(err => mostrar('❌ ' + err.message, true))
+                .finally(() => { btn.disabled = false; });
+        }
                     }
                 })
                 .catch(err => {
