@@ -926,7 +926,8 @@
                                 <div class="result-item"><span class="result-label">Grado y División</span><div class="result-value">${[emp.grado, emp.division].filter(Boolean).join(' ') || '-'}</div></div>
                                 <div class="result-item"><span class="result-label">Adulto Responsable</span><div class="result-value">${emp.tutorNombre || '-'}</div></div>
                                 <div class="result-item"><span class="result-label">Vínculo</span><div class="result-value">${emp.tutorVinculo || '-'}</div></div>
-                                <div class="result-item"><span class="result-label">Teléfono del adulto responsable</span><div class="result-value">${emp.tutorTelefono || '-'}</div></div>` : ''}
+                                <div class="result-item"><span class="result-label">Teléfono del adulto responsable</span><div class="result-value">${emp.tutorTelefono || '-'}</div></div>
+                                <div class="result-item"><span class="result-label">Código de credencial</span><div class="result-value">${emp.codigoCredencial ? '•••' + emp.codigoCredencial : '-'}</div></div>` : ''}
                                 <div class="result-item"><span class="result-label">Persona de contacto</span><div class="result-value">${emp.contactoEmergencia || '-'}</div></div>
                                 <div class="result-item"><span class="result-label">Teléfono de contacto</span><div class="result-value">${emp.telefonoEmergencia || '-'}</div></div>
                                 <div class="result-item"><span class="result-label">Obra Social</span><div class="result-value">${emp.obraSocial || '-'}</div></div>
