@@ -451,36 +451,6 @@
                         <label for="division" class="required">División / Curso</label>
                         <input type="text" id="division" name="division" maxlength="30" placeholder="Ejemplo: A">
                     </div>
-                    <h2 class="form-title">Adulto Responsable</h2>
-                    <p class="help-text">Al escanear el QR del alumno/a se muestran el nombre, el vínculo y el teléfono del adulto responsable como contacto de emergencia. El DNI y el correo no se muestran.</p>
-                    <div class="form-group">
-                        <label for="tutorNombre" class="required">Nombre y Apellido</label>
-                        <input type="text" id="tutorNombre" name="tutorNombre" maxlength="80" placeholder="Nombre completo del adulto responsable">
-                    </div>
-                    <div class="form-group">
-                        <label for="tutorDni" class="required">DNI</label>
-                        <input type="text" id="tutorDni" name="tutorDni" maxlength="8" inputmode="numeric" pattern="[0-9]{7,8}" placeholder="12345678">
-                    </div>
-                    <div class="form-group">
-                        <label for="tutorVinculo" class="required">Vínculo con el alumno/a</label>
-                        <select id="tutorVinculo" name="tutorVinculo">
-                            <option value="">Seleccione</option>
-                            <option value="Madre">Madre</option>
-                            <option value="Padre">Padre</option>
-                            <option value="Tutor/a legal">Tutor/a legal</option>
-                            <option value="Otro familiar a cargo">Otro familiar a cargo</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="tutorTelefono" class="required">Teléfono</label>
-                        <input type="tel" id="tutorTelefono" name="tutorTelefono" pattern="[0-9]{10,15}" placeholder="2991234567">
-                        <span class="help-text">Solo números, sin espacios ni guiones.</span>
-                    </div>
-                    <div class="form-group">
-                        <label for="tutorEmail" class="required">Correo electrónico</label>
-                        <input type="email" id="tutorEmail" name="tutorEmail" maxlength="120" placeholder="ejemplo@email.com">
-                        <span class="help-text">Recibirá la confirmación de la inscripción.</span>
-                    </div>
                     <h2 class="form-title">Información médica del alumno/a</h2>
                 </div>
 
@@ -575,6 +545,52 @@
                 <div class="form-group">
                     <label for="obraSocial" class="required">Obra Social</label>
                     <input type="text" id="obraSocial" name="obraSocial" required placeholder="Nombre de su obra social o prepaga">
+                </div>
+
+                <!-- COLEGIOS: adulto responsable (contacto principal) y segundo contacto opcional, después de la Obra Social -->
+                <div id="seccionTutorColegio" style="display: none;">
+                    <h2 class="form-title">Adulto Responsable (contacto principal)</h2>
+                    <p class="help-text">Al escanear el QR del alumno/a se muestran el nombre, el vínculo y el teléfono del adulto responsable como contacto de emergencia. El DNI y el correo no se muestran.</p>
+                    <div class="form-group">
+                        <label for="tutorNombre" class="required">Nombre y Apellido</label>
+                        <input type="text" id="tutorNombre" name="tutorNombre" maxlength="80" placeholder="Nombre completo del adulto responsable">
+                    </div>
+                    <div class="form-group">
+                        <label for="tutorDni" class="required">DNI</label>
+                        <input type="text" id="tutorDni" name="tutorDni" maxlength="8" inputmode="numeric" pattern="[0-9]{7,8}" placeholder="12345678">
+                    </div>
+                    <div class="form-group">
+                        <label for="tutorVinculo" class="required">Vínculo con el alumno/a</label>
+                        <select id="tutorVinculo" name="tutorVinculo">
+                            <option value="">Seleccione</option>
+                            <option value="Madre">Madre</option>
+                            <option value="Padre">Padre</option>
+                            <option value="Tutor/a legal">Tutor/a legal</option>
+                            <option value="Otro familiar a cargo">Otro familiar a cargo</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tutorTelefono" class="required">Teléfono</label>
+                        <input type="tel" id="tutorTelefono" name="tutorTelefono" pattern="[0-9]{10,15}" placeholder="2991234567">
+                        <span class="help-text">Solo números, sin espacios ni guiones.</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="tutorEmail" class="required">Correo electrónico</label>
+                        <input type="email" id="tutorEmail" name="tutorEmail" maxlength="120" placeholder="ejemplo@email.com">
+                        <span class="help-text">Recibirá la confirmación de la inscripción.</span>
+                    </div>
+                </div>
+                <div id="seccionSegundoContacto" style="display: none;">
+                    <h2 class="form-title">Segundo contacto de emergencia (opcional)</h2>
+                    <div class="form-group">
+                        <label for="segundoContactoNombre">Nombre y vínculo</label>
+                        <input type="text" id="segundoContactoNombre" name="segundoContactoNombre" maxlength="80" placeholder="Otro familiar o contacto alternativo">
+                    </div>
+                    <div class="form-group">
+                        <label for="segundoContactoTelefono">Teléfono alternativo</label>
+                        <input type="tel" id="segundoContactoTelefono" name="segundoContactoTelefono" pattern="[0-9]{10,15}" placeholder="2991234567">
+                        <span class="help-text">Opcional. Si lo completás, también se muestra al escanear el QR.</span>
+                    </div>
                 </div>
 
                 <!-- COLEGIOS: Consentimiento Informado Parental (texto servido por el backend) -->
@@ -788,6 +804,8 @@
             document.getElementById('etiquetaNombre').textContent = 'Nombre y Apellido del alumno/a';
             document.getElementById('etiquetaDni').textContent = 'DNI del alumno/a (no se muestra al escanear el QR)';
             document.getElementById('seccionColegio').style.display = 'block';
+            document.getElementById('seccionTutorColegio').style.display = 'block';
+            document.getElementById('seccionSegundoContacto').style.display = 'block';
             ['grado', 'division', 'tutorNombre', 'tutorDni', 'tutorVinculo', 'tutorTelefono', 'tutorEmail'].forEach(function (id) {
                 document.getElementById(id).required = true;
             });
@@ -804,6 +822,15 @@
             document.getElementById('altura').min = '40';
             cargarTextoParental();
         }
+
+
+        // Segundo contacto opcional: si se completa uno de los dos campos, se piden ambos
+        (function () {
+            const n = document.getElementById('segundoContactoNombre'), t = document.getElementById('segundoContactoTelefono');
+            if (!n || !t) return;
+            const sync = function () { const alguno = n.value.trim() !== '' || t.value.trim() !== ''; n.required = alguno; t.required = alguno; };
+            n.addEventListener('input', sync); t.addEventListener('input', sync); sync();
+        })();
 
         async function cargarTextoParental() {
             const caja = document.getElementById('textoParental');
@@ -951,13 +978,14 @@
             };
 
             if (esColegioEnvio) {
-                // El correo y el contacto familiar son los del adulto responsable (el servidor los completa)
+                // El correo es el del adulto responsable; el contacto es el segundo contacto opcional
                 ['grado', 'division', 'tutorNombre', 'tutorDni', 'tutorVinculo', 'tutorTelefono', 'tutorEmail'].forEach(function (id) {
                     formData[id] = document.getElementById(id).value.trim();
                 });
                 formData.email = formData.tutorEmail;
-                formData.contactoNombre = '';
-                formData.contactoTelefono = '';
+                // Segundo contacto opcional: vacío → el servidor usa al adulto responsable como contacto
+                formData.contactoNombre = document.getElementById('segundoContactoNombre').value.trim();
+                formData.contactoTelefono = document.getElementById('segundoContactoTelefono').value.trim();
                 formData.consentimientoParentalAceptado = true;
             }
 
