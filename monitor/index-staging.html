@@ -815,6 +815,8 @@
                 .then(data => {
                     if (data && data.success && Array.isArray(data.verticales) && data.verticales.length) {
                         verticalesPermitidas = data.verticales.filter(v => v === 'EMPRESA' || v === 'COLEGIO');
+                        rolMonitor = data.rol || 'admin';
+                        organizacionMonitor = rolMonitor !== 'admin' ? String(data.organizacion || '') : '';
                     }
                 })
                 .catch(() => {})
@@ -835,7 +837,14 @@
             document.body.classList.add('auth-ok');
         })();
 
-        function cerrarSesion() { localStorage.clear(); window.location.href = 'login-staging.html'; }
+        // Monitor propio de un colegio → página de QR Life Colegios; admin y empresas → login, como siempre
+        function cerrarSesion() {
+            const esMonitorColegio = rolMonitor !== 'admin' && verticalesPermitidas.length === 1 && verticalesPermitidas[0] === 'COLEGIO';
+            localStorage.clear();
+            window.location.href = esMonitorColegio ? 'https://qrlife.com.ar/colegios' : 'login-staging.html';
+        }
+        let rolMonitor = 'admin';          // obtener_verticales lo confirma
+        let organizacionMonitor = '';      // organización propia de un monitor (no admin)
 
         document.addEventListener('DOMContentLoaded', () => {
             cargarPreciosGuardados();
@@ -1894,6 +1903,18 @@
         
         function cargarEmpresasExportacion() {
             const select = document.getElementById('empresaExportacion');
+            if (rolMonitor !== 'admin') {
+                // Monitor de una organización: listar_empresas es solo para admin; se usa su propia organización
+                select.innerHTML = organizacionMonitor ? '' : '<option value="">Sin organización asignada</option>';
+                if (organizacionMonitor) {
+                    const option = document.createElement('option');
+                    option.value = organizacionMonitor; option.textContent = organizacionMonitor;
+                    select.appendChild(option);
+                    select.value = organizacionMonitor;
+                }
+                cargarColegiosPadron(organizacionMonitor ? [{ nombre: organizacionMonitor, tipo: verticalActual }] : []);
+                return;
+            }
             
             fetchConAuth(buildMonitorURL({api: 'monitor', action: 'listar_empresas'}))
                 .then(r => r.json())

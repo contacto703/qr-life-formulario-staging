@@ -257,8 +257,11 @@
         const CONFIG = {
             WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbw7cdJ_nDIwHUUipUmWbShiArv1m5bUBIyRFpuuNQQXAetq3O76d1rebuPN0E6GXKB1/exec',
             FRONTEND_BASE_URL: 'https://contacto703.github.io/qr-life-formulario-staging',
-            LOGIN_URL: 'https://contacto703.github.io/qr-life-formulario-staging/login.html'
+            LOGIN_URL: 'https://contacto703.github.io/qr-life-formulario-staging/login.html',
+            // Al cerrar sesión, las cuentas de colegio van a la página pública de QR Life Colegios
+            COLEGIOS_URL: 'https://qrlife.com.ar/colegios'
         };
+        let tipoCuenta = 'EMPRESA';
 
         // ============================================
         // ELEMENTOS DOM
@@ -327,6 +330,7 @@
 
             // Mostrar información del usuario
             if (datos) {
+                tipoCuenta = String(datos.tipo || '').toUpperCase() === 'COLEGIO' ? 'COLEGIO' : 'EMPRESA';
                 document.getElementById('infoUsuario').textContent = datos.usuario || sessionStorage.getItem('qrlife_usuario') || '-';
                 document.getElementById('infoEmail').textContent = datos.email || '-';
                 document.getElementById('infoEmpresa').textContent = datos.empresa || sessionStorage.getItem('qrlife_empresa') || '-';
@@ -416,8 +420,9 @@
 
                 console.log('✅ Sesión cerrada');
 
-                // Redirigir al login
-                volverAlLogin();
+                // Colegios → página de QR Life Colegios; Empresas → login, como siempre
+                if (tipoCuenta === 'COLEGIO') window.location.href = CONFIG.COLEGIOS_URL;
+                else volverAlLogin();
             }
         }
 

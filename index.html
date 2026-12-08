@@ -966,8 +966,16 @@
             this.value = numericText;
         });
 
+        // Doble envío: deshabilitado y "Guardando..." desde el primer clic; se rehabilita solo ante error
+        let envioEnCurso = false;
+        const TEXTO_ENVIAR = submitBtn.textContent;
+        function bloquearEnvio() { envioEnCurso = true; submitBtn.disabled = true; submitBtn.textContent = 'Guardando...'; }
+        function liberarEnvio() { envioEnCurso = false; submitBtn.disabled = false; submitBtn.textContent = TEXTO_ENVIAR; }
+
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (envioEnCurso) return;
+            bloquearEnvio();
 
             const fechaNacInput = document.getElementById('fechaNacimiento');
             if (fechaNacInput && fechaNacInput.value) {
@@ -982,11 +990,13 @@
                 
                 if (fechaNac > hoy) {
                     alert('⚠️ ERROR: Fecha de nacimiento inválida\n\nLa fecha de nacimiento no puede ser posterior a hoy.');
+                    liberarEnvio();
                     return;
                 }
                 
                 if (edad < 0 || edad > 120 || fechaNac.getFullYear() < 1900) {
                     alert('⚠️ ERROR: Fecha de nacimiento inválida\n\nPor favor, verifique la fecha ingresada.');
+                    liberarEnvio();
                     return;
                 }
             }
@@ -995,14 +1005,15 @@
             if (esColegioEnvio) {
                 if (!document.getElementById('consentimientoParental').checked) {
                     alert('⚠️ Debe aceptar el Consentimiento Informado Parental para continuar.');
+                    liberarEnvio();
                     return;
                 }
             } else if (!document.getElementById('consentimiento').checked) {
                 alert('⚠️ Debe aceptar el Consentimiento Informado para continuar.');
+                liberarEnvio();
                 return;
             }
 
-            submitBtn.disabled = true;
             loading.classList.add('active');
 
             // 🔥 CAPTURAR IP Y NAVEGADOR PRIMERO
@@ -1079,7 +1090,6 @@
                 const result = await response.json(); 
 
                 loading.classList.remove('active');
-                submitBtn.disabled = false;
 
                 if (result.success) {
                     alert('✅ ¡Ficha médica enviada correctamente!\n\n' +
@@ -1091,14 +1101,17 @@
                     sessionStorage.removeItem('qrlife_tipo');
                     // window.location.href = 'https://qrlife.com.ar/panel.html';
                     console.log('✅ STAGING: Submit exitoso. NO se redirige a panel.');
+                    // Éxito: el botón queda deshabilitado (no se puede volver a enviar la misma ficha)
+                    submitBtn.textContent = '✅ Ficha enviada';
                 } else {
+                     liberarEnvio();
                      alert('❌ Error en el servidor: ' + (result.error || 'Intente de nuevo.'));
                 }
 
             } catch (error) {
                 console.error('Error:', error);
                 loading.classList.remove('active');
-                submitBtn.disabled = false;
+                liberarEnvio();
                 alert('❌ Error al enviar la ficha médica. Error de conexión.');
             }
         });
