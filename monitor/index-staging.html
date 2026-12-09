@@ -89,6 +89,8 @@
         .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px; margin-bottom: 30px; }
         .chart-container { padding: 30px; height: 300px; position: relative; }
         
+        /* Facturación, tarifario y registro de eliminaciones: solo con rol admin confirmado por el servidor */
+        body:not(.rol-admin) .solo-admin { display: none !important; }
         .section-card { background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border); padding: 30px; margin-bottom: 30px; }
         .section-title { font-size: 20px; font-weight: 600; margin-bottom: 20px; color: var(--primary); display: flex; align-items: center; gap: 10px; }
         
@@ -237,7 +239,7 @@
                     <div class="stat"><span class="stat-label">Total</span><span class="stat-value" id="valEmpTotal">-</span></div>
                 </div>
             </div>
-            <div class="card">
+            <div class="card solo-admin">
                 <div class="card-header"><span class="card-title">Total Facturación</span><div class="card-icon green">💰</div></div>
                 <div class="card-value green" id="valFacturacion">-</div>
                 <div class="card-footer">
@@ -266,7 +268,7 @@
             </div>
         </div>
 
-        <div class="section-card">
+        <div class="section-card solo-admin">
             <div class="section-title">⚙️ Tarifario (USD)</div>
             <form class="config-form" onsubmit="guardarTarifario(event)" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
                 <div>
@@ -299,7 +301,7 @@
             <div id="resultadoBusqueda" style="display: none; margin-top: 25px; padding: 20px; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px solid var(--border);"></div>
         </div>
 
-        <div class="table-container">
+        <div class="table-container solo-admin">
             <div class="table-header"><h2 class="table-title">📊 Detalle de Facturación por Empresa</h2></div>
             <table>
                 <thead>
@@ -603,7 +605,7 @@
         </div>
 		
 		<!-- Registro de Eliminaciones (Tabla Visual) -->
-<div class="section-card">
+<div class="section-card solo-admin">
     <div class="section-title">🗑️ Registro de Eliminaciones</div>
     
     <div style="background: rgba(255, 107, 53, 0.1); border: 1px solid var(--primary); border-radius: 8px; padding: 15px; margin-bottom: 20px;">
@@ -816,6 +818,7 @@
                     if (data && data.success && Array.isArray(data.verticales) && data.verticales.length) {
                         verticalesPermitidas = data.verticales.filter(v => v === 'EMPRESA' || v === 'COLEGIO');
                         rolMonitor = data.rol || 'admin';
+                        if (data.rol === 'admin') { document.body.classList.add('rol-admin'); cargarPreciosGuardados(); }
                         organizacionMonitor = rolMonitor !== 'admin' ? String(data.organizacion || '') : '';
                     }
                 })
@@ -847,7 +850,7 @@
         let organizacionMonitor = '';      // organización propia de un monitor (no admin)
 
         document.addEventListener('DOMContentLoaded', () => {
-            cargarPreciosGuardados();
+            // El tarifario se carga solo si el servidor confirma rol admin (iniciarVertical)
             cargarPlantillas();
             setInterval(updateTimestamp, 1000);
             // Los datos se cargan cuando se elige la vertical (Empresas / Colegios)
@@ -2035,7 +2038,7 @@
 <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:E${ultima}"/>
 <sheetViews><sheetView workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
 <sheetFormatPr defaultRowHeight="15"/>
-<cols><col min="1" max="1" width="14" customWidth="1"/><col min="2" max="2" width="10" customWidth="1"/><col min="3" max="3" width="40" customWidth="1"/><col min="4" max="4" width="22" customWidth="1"/><col min="5" max="5" width="34" customWidth="1"/></cols>
+<cols><col min="1" max="1" width="14" customWidth="1"/><col min="2" max="2" width="10" customWidth="1"/><col min="3" max="3" width="50" customWidth="1"/><col min="4" max="4" width="22" customWidth="1"/><col min="5" max="5" width="34" customWidth="1"/></cols>
 <sheetData>${filas.join('')}</sheetData>
 <mergeCells count="3"><mergeCell ref="A1:E1"/><mergeCell ref="A2:E2"/><mergeCell ref="A3:E3"/></mergeCells>
 <printOptions horizontalCentered="1"/>

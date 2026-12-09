@@ -834,6 +834,7 @@
             document.getElementById('empresaEtiqueta').textContent = 'Colegio';
             document.getElementById('tituloFormulario').textContent = 'Información del Alumno/a';
             document.getElementById('etiquetaNombre').textContent = 'Nombre y Apellido del alumno/a';
+            document.getElementById('nombreApellido').maxLength = 50;   // nombre completo del alumno (hasta 50 caracteres)
             document.getElementById('etiquetaDni').textContent = 'DNI del alumno/a (no se muestra al escanear el QR)';
             document.getElementById('seccionColegio').style.display = 'block';
             document.getElementById('seccionTutorColegio').style.display = 'block';
@@ -1058,6 +1059,7 @@
                 email: document.getElementById('email').value.trim(),
                 obraSocial: document.getElementById('obraSocial').value.trim(),
                 consentimientoAceptado: true,
+                vertical: tipoOrganizacion,   // el servidor rechaza si no coincide con el tipo del código
                 token: tokenValidado,
                 timestamp: new Date().toISOString(),
                 navegador: navegadorCapturado,
