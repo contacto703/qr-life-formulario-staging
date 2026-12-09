@@ -572,6 +572,13 @@
                         <span style="font-size: 14px; font-weight: 600;">Habilitar Acceso</span>
                         <span style="font-size: 11px; opacity: 0.9;">Activar acceso al QR</span>
                     </button>
+
+                    <!-- Baja definitiva (solo admin): revoca el QR y borra ficha y cuenta, conserva la auditoría -->
+                    <button onclick="eliminarEmpleado()" id="btnBajaDefinitiva" class="btn solo-admin" style="width: 100%; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; background: linear-gradient(135deg, #6c757d 0%, #343a40 100%);">
+                        <span style="font-size: 32px;">🗑️</span>
+                        <span style="font-size: 14px; font-weight: 600;">Dar de Baja Definitiva</span>
+                        <span style="font-size: 11px; opacity: 0.9;">Revoca el QR y borra ficha y cuenta (conserva auditoría)</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -1695,11 +1702,11 @@
                 return;
             }
             
-            const confirmacion1 = confirm(`⚠️ ADVERTENCIA ⚠️\n\n¿Confirmas que deseas ELIMINAR PERMANENTEMENTE a ${empleadoAdminActual.nombreCompleto}?\n\nEsta acción NO se puede deshacer.`);
-            
+            const confirmacion1 = confirm(`⚠️ BAJA DEFINITIVA ⚠️\n\n${empleadoAdminActual.nombreCompleto}\n\n• El código QR se REVOCA de forma IRREVERSIBLE: la credencial impresa deja de mostrar datos.\n• Se BORRAN la ficha médica, la cuenta y sus sesiones.\n• Se CONSERVAN el consentimiento y el registro de auditoría de la baja.\n\nEsta acción NO se puede deshacer. ¿Continuar?`);
+
             if (!confirmacion1) return;
-            
-            const confirmacion2 = confirm('Esta es tu última oportunidad.\n\n¿Estás COMPLETAMENTE SEGURO de eliminar este empleado?\n\nSe guardará un registro de la eliminación.');
+
+            const confirmacion2 = confirm('Última confirmación.\n\n¿Confirmás la BAJA DEFINITIVA? El QR quedará revocado y la ficha y la cuenta se borrarán.');
             
             if (!confirmacion2) return;
             
