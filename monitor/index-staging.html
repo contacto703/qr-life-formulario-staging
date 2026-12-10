@@ -853,6 +853,10 @@
             localStorage.clear();
             window.location.href = esMonitorColegio ? 'https://qrlife.com.ar/colegios' : 'login-staging.html';
         }
+        // Escapa cualquier dato del servidor antes de insertarlo como HTML (anti-XSS, 2026-12-10)
+        function escaparHtml(valor) {
+            return String(valor === null || valor === undefined ? '' : valor).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
         let rolMonitor = 'admin';          // obtener_verticales lo confirma
         let organizacionMonitor = '';      // organización propia de un monitor (no admin)
 
@@ -949,36 +953,36 @@
                         const emp = data.empleado;
                         resDiv.innerHTML = `
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid #444; padding-bottom:10px;">
-                                <h3 style="color:var(--primary)">${emp.nombreCompleto}</h3>
-                                <span class="status-badge ${data.estado === 'ACTIVO' ? 'activo' : 'bloqueado'}">${data.estado}</span>
+                                <h3 style="color:var(--primary)">${escaparHtml(emp.nombreCompleto)}</h3>
+                                <span class="status-badge ${escaparHtml(data.estado === 'ACTIVO' ? 'activo' : 'bloqueado')}">${escaparHtml(data.estado)}</span>
                             </div>
                             <div class="result-grid">
-                                <div class="result-item"><span class="result-label">DNI</span><div class="result-value">${emp.dni}</div></div>
-                                <div class="result-item"><span class="result-label">Empresa</span><div class="result-value">${emp.empresa}</div></div>
-                                <div class="result-item"><span class="result-label">Edad</span><div class="result-value">${calculateAge(emp.fechaNacimiento)} años</div></div>
-                                <div class="result-item"><span class="result-label">Peso (kg)</span><div class="result-value">${emp.peso || '-'}</div></div>
-                                <div class="result-item"><span class="result-label">Altura (cm)</span><div class="result-value">${emp.altura || '-'}</div></div>
-                                <div class="result-item"><span class="result-label">IMC</span><div class="result-value">${calculateIMC(emp.peso, emp.altura)}</div></div>
-                                <div class="result-item"><span class="result-label">Tipo y Factor de Sangre</span><div class="result-value txt-danger">${emp.grupoSanguineo || '-'}</div></div>
-                                <div class="result-item"><span class="result-label">Enfermedades</span><div class="result-value">${emp.enfermedades || 'NINGUNA'}</div></div>
-                                <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">¿Es alérgico/a?</span><div class="result-value">${emp.alergias || '-'}</div></div>
-                                <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">¿Toma medicación?</span><div class="result-value">${emp.medicacion || '-'}</div></div>
-                                <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">Condición Médica Especial</span><div class="result-value">${emp.condicionMedica || '-'}</div></div>
-                                <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">Cirugías / Implantes</span><div class="result-value">${emp.cirugias || '-'}</div></div>
-                                <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">Discapacidad</span><div class="result-value">${emp.discapacidad || '-'}</div></div>
+                                <div class="result-item"><span class="result-label">DNI</span><div class="result-value">${escaparHtml(emp.dni)}</div></div>
+                                <div class="result-item"><span class="result-label">Empresa</span><div class="result-value">${escaparHtml(emp.empresa)}</div></div>
+                                <div class="result-item"><span class="result-label">Edad</span><div class="result-value">${escaparHtml(calculateAge(emp.fechaNacimiento))} años</div></div>
+                                <div class="result-item"><span class="result-label">Peso (kg)</span><div class="result-value">${escaparHtml(emp.peso || '-')}</div></div>
+                                <div class="result-item"><span class="result-label">Altura (cm)</span><div class="result-value">${escaparHtml(emp.altura || '-')}</div></div>
+                                <div class="result-item"><span class="result-label">IMC</span><div class="result-value">${escaparHtml(calculateIMC(emp.peso, emp.altura))}</div></div>
+                                <div class="result-item"><span class="result-label">Tipo y Factor de Sangre</span><div class="result-value txt-danger">${escaparHtml(emp.grupoSanguineo || '-')}</div></div>
+                                <div class="result-item"><span class="result-label">Enfermedades</span><div class="result-value">${escaparHtml(emp.enfermedades || 'NINGUNA')}</div></div>
+                                <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">¿Es alérgico/a?</span><div class="result-value">${escaparHtml(emp.alergias || '-')}</div></div>
+                                <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">¿Toma medicación?</span><div class="result-value">${escaparHtml(emp.medicacion || '-')}</div></div>
+                                <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">Condición Médica Especial</span><div class="result-value">${escaparHtml(emp.condicionMedica || '-')}</div></div>
+                                <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">Cirugías / Implantes</span><div class="result-value">${escaparHtml(emp.cirugias || '-')}</div></div>
+                                <div class="result-item" style="grid-column: 1 / -1;"><span class="result-label">Discapacidad</span><div class="result-value">${escaparHtml(emp.discapacidad || '-')}</div></div>
                                 ${emp.tipoOrganizacion === 'COLEGIO' ? `
-                                <div class="result-item"><span class="result-label">Grado y División</span><div class="result-value">${[emp.grado, emp.division].filter(Boolean).join(' ') || '-'}</div></div>
-                                <div class="result-item"><span class="result-label">Adulto Responsable</span><div class="result-value">${emp.tutorNombre || '-'}</div></div>
-                                <div class="result-item"><span class="result-label">Vínculo</span><div class="result-value">${emp.tutorVinculo || '-'}</div></div>
-                                <div class="result-item"><span class="result-label">Teléfono del adulto responsable</span><div class="result-value">${emp.tutorTelefono || '-'}</div></div>
-                                <div class="result-item"><span class="result-label">Código de credencial</span><div class="result-value">${emp.codigoCredencial ? '•••' + emp.codigoCredencial : '-'}</div></div>` : ''}
-                                <div class="result-item"><span class="result-label">Persona de contacto</span><div class="result-value">${emp.contactoEmergencia || '-'}</div></div>
-                                <div class="result-item"><span class="result-label">Teléfono de contacto</span><div class="result-value">${emp.telefonoEmergencia || '-'}</div></div>
-                                <div class="result-item"><span class="result-label">Obra Social</span><div class="result-value">${emp.obraSocial || '-'}</div></div>
+                                <div class="result-item"><span class="result-label">Grado y División</span><div class="result-value">${escaparHtml([emp.grado, emp.division].filter(Boolean).join(' ') || '-')}</div></div>
+                                <div class="result-item"><span class="result-label">Adulto Responsable</span><div class="result-value">${escaparHtml(emp.tutorNombre || '-')}</div></div>
+                                <div class="result-item"><span class="result-label">Vínculo</span><div class="result-value">${escaparHtml(emp.tutorVinculo || '-')}</div></div>
+                                <div class="result-item"><span class="result-label">Teléfono del adulto responsable</span><div class="result-value">${escaparHtml(emp.tutorTelefono || '-')}</div></div>
+                                <div class="result-item"><span class="result-label">Código de credencial</span><div class="result-value">${escaparHtml(emp.codigoCredencial ? '•••' + emp.codigoCredencial : '-')}</div></div>` : ''}
+                                <div class="result-item"><span class="result-label">Persona de contacto</span><div class="result-value">${escaparHtml(emp.contactoEmergencia || '-')}</div></div>
+                                <div class="result-item"><span class="result-label">Teléfono de contacto</span><div class="result-value">${escaparHtml(emp.telefonoEmergencia || '-')}</div></div>
+                                <div class="result-item"><span class="result-label">Obra Social</span><div class="result-value">${escaparHtml(emp.obraSocial || '-')}</div></div>
                             </div>
                         `;
                     } else {
-                        resDiv.innerHTML = `<div class="txt-danger">❌ ${data.error}</div>`;
+                        resDiv.innerHTML = `<div class="txt-danger">❌ ${escaparHtml(data.error)}</div>`;
                     }
                 });
         }
@@ -1127,12 +1131,12 @@
                 totalGeneral += montoTotalEmpresa;
 
                 tbody.innerHTML += `<tr>
-                    <td><strong>${emp}</strong></td>
+                    <td><strong>${escaparHtml(emp)}</strong></td>
                     <td><span class="status-badge activo">ACTIVA</span></td>
-                    <td>${info.habilitados}</td>
-                    <td>${factPrev.cant_reposiciones}</td>
-                    <td>${factPrev.cant_manuales}</td>
-                    <td><strong>$${montoTotalEmpresa.toFixed(2)}</strong></td>
+                    <td>${escaparHtml(info.habilitados)}</td>
+                    <td>${escaparHtml(factPrev.cant_reposiciones)}</td>
+                    <td>${escaparHtml(factPrev.cant_manuales)}</td>
+                    <td><strong>$${escaparHtml(montoTotalEmpresa.toFixed(2))}</strong></td>
                 </tr>`;
             });
 
@@ -1155,11 +1159,11 @@
                 empKeys.forEach(emp => {
                     const info = data.por_empresa[emp];
                     tbodyB.innerHTML += `<tr>
-                        <td><strong>${emp}</strong></td>
-                        <td class="txt-danger"><strong>${info.bloqueados}</strong></td>
-                        <td>${info.total}</td>
-                        <td>${((info.bloqueados / info.total) * 100).toFixed(1)}%</td>
-                        <td>${(info.dnisBloqueados || []).join(', ')}</td>
+                        <td><strong>${escaparHtml(emp)}</strong></td>
+                        <td class="txt-danger"><strong>${escaparHtml(info.bloqueados)}</strong></td>
+                        <td>${escaparHtml(info.total)}</td>
+                        <td>${escaparHtml(((info.bloqueados / info.total) * 100).toFixed(1))}%</td>
+                        <td>${escaparHtml((info.dnisBloqueados || []).join(', '))}</td>
                     </tr>`;
                 });
             }
@@ -1208,7 +1212,7 @@
             
             tokenActual = `${p1}-${p2}-${p3}`;
             
-            document.getElementById('tokenDisplay').innerHTML = `<div class="token-display">${tokenActual}</div>`;
+            document.getElementById('tokenDisplay').innerHTML = `<div class="token-display">${escaparHtml(tokenActual)}</div>`;
             document.getElementById('btnCopiar').disabled = false;
         }
 
@@ -1253,12 +1257,12 @@
                         
                         data.accesos.forEach(acc => {
                             tbody.innerHTML += `<tr>
-                                <td><strong>${acc.fecha}</strong></td>
-                                <td>${acc.ip || '-'}</td>
-                                <td>${acc.dispositivo || '-'}</td>
-                                <td>${acc.navegador || '-'}</td>
-                                <td>${acc.sistema || '-'}</td>
-                                <td>${acc.ubicacion || '-'}</td>
+                                <td><strong>${escaparHtml(acc.fecha)}</strong></td>
+                                <td>${escaparHtml(acc.ip || '-')}</td>
+                                <td>${escaparHtml(acc.dispositivo || '-')}</td>
+                                <td>${escaparHtml(acc.navegador || '-')}</td>
+                                <td>${escaparHtml(acc.sistema || '-')}</td>
+                                <td>${escaparHtml(acc.ubicacion || '-')}</td>
                             </tr>`;
                         });
                         
@@ -1756,12 +1760,12 @@
                             const estadoColor = estadoActual === 'Si' ? '#4CAF50' : '#DC3545';
                             
                             tr.innerHTML = `
-                                <td style="padding: 15px;">${empresa.nombre}</td>
-                                <td style="padding: 15px; text-align: center; color: ${estadoColor}; font-weight: 600;">${estadoTexto}</td>
+                                <td style="padding: 15px;">${escaparHtml(empresa.nombre)}</td>
+                                <td style="padding: 15px; text-align: center; color: ${escaparHtml(estadoColor)}; font-weight: 600;">${escaparHtml(estadoTexto)}</td>
                                 <td style="padding: 15px; text-align: center;">
                                     ${estadoActual === 'Si' ? 
-                                        `<button onclick="deshabilitarEmpresa('${empresa.nombre}')" class="btn" style="padding: 8px 16px; background: #DC3545;">🔒 Deshabilitar</button>` :
-                                        `<button onclick="habilitarEmpresa('${empresa.nombre}')" class="btn" style="padding: 8px 16px; background: #4CAF50;">✅ Habilitar</button>`
+                                        `<button onclick="deshabilitarEmpresa(${escaparHtml(JSON.stringify(String(empresa.nombre)))})" class="btn" style="padding: 8px 16px; background: #DC3545;">🔒 Deshabilitar</button>` :
+                                        `<button onclick="habilitarEmpresa(${escaparHtml(JSON.stringify(String(empresa.nombre)))})" class="btn" style="padding: 8px 16px; background: #4CAF50;">✅ Habilitar</button>`
                                     }
                                 </td>
                             `;
@@ -2185,15 +2189,15 @@ function cargarRegistroEliminaciones() {
                     const metodoIcon = item.metodo === 'Blanqueo Manual' ? '🔧' : '🗑️';
                     
                     tr.innerHTML = `
-                        <td style="padding: 15px; font-size: 13px;">${fechaFormateada}</td>
-                        <td style="padding: 15px; font-family: monospace; font-weight: 600;">${item.dni || '-'}</td>
-                        <td style="padding: 15px;">${item.nombre || '-'}</td>
-                        <td style="padding: 15px; color: var(--primary);">${item.empresa || 'N/A'}</td>
-                        <td style="padding: 15px; font-size: 12px; color: var(--text-secondary); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.motivo || '-'}">${item.motivo || '-'}</td>
-                        <td style="padding: 15px; font-size: 12px;">${item.eliminadoPor || '-'}</td>
+                        <td style="padding: 15px; font-size: 13px;">${escaparHtml(fechaFormateada)}</td>
+                        <td style="padding: 15px; font-family: monospace; font-weight: 600;">${escaparHtml(item.dni || '-')}</td>
+                        <td style="padding: 15px;">${escaparHtml(item.nombre || '-')}</td>
+                        <td style="padding: 15px; color: var(--primary);">${escaparHtml(item.empresa || 'N/A')}</td>
+                        <td style="padding: 15px; font-size: 12px; color: var(--text-secondary); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escaparHtml(item.motivo || '-')}">${escaparHtml(item.motivo || '-')}</td>
+                        <td style="padding: 15px; font-size: 12px;">${escaparHtml(item.eliminadoPor || '-')}</td>
                         <td style="padding: 15px; text-align: center;">
-                            <span style="background: rgba(255,255,255,0.1); padding: 4px 12px; border-radius: 6px; font-size: 11px; color: ${metodoColor}; border: 1px solid ${metodoColor};">
-                                ${metodoIcon} ${item.metodo || 'Manual'}
+                            <span style="background: rgba(255,255,255,0.1); padding: 4px 12px; border-radius: 6px; font-size: 11px; color: ${escaparHtml(metodoColor)}; border: 1px solid ${escaparHtml(metodoColor)};">
+                                ${escaparHtml(metodoIcon)} ${escaparHtml(item.metodo || 'Manual')}
                             </span>
                         </td>
                     `;
